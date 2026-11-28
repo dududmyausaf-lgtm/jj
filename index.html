@@ -80,15 +80,18 @@ const FINGERS = [
 ];
 const TIPS = [0,4,8,12,16,20];
 
-// خطوط الوجه (كلها خطوط بدون دوائر)
-const toPairs = arr => arr.map(c => [c.start, c.end]);
+// وجه بخطوط مستقيمة فقط (نقاط قليلة بدون منحنيات)
+const poly = (arr, close=false) => {
+  const o=[]; for(let i=0;i<arr.length-1;i++) o.push([arr[i],arr[i+1]]);
+  if(close) o.push([arr[arr.length-1],arr[0]]);
+  return o;
+};
 const FACE_GROUPS = [
-  {c:"#39ff14", l:toPairs(FaceLandmarker.FACE_LANDMARKS_FACE_OVAL)},
-  {c:"#ff4d6d", l:toPairs(FaceLandmarker.FACE_LANDMARKS_LIPS)},
-  {c:"#3fd0ff", l:toPairs([...FaceLandmarker.FACE_LANDMARKS_LEFT_EYE, ...FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE])},
-  {c:"#ffd23f", l:toPairs([...FaceLandmarker.FACE_LANDMARKS_LEFT_EYEBROW, ...FaceLandmarker.FACE_LANDMARKS_RIGHT_EYEBROW])},
-  {c:"#ffffff", l:toPairs([...FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS, ...FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS])},
-  {c:"#c77dff", l:[[168,6],[6,197],[197,195],[195,5],[5,4],[98,97],[97,2],[2,326],[326,327]]}  // الأنف
+  {c:"#39ff14", l:poly([10,389,454,397,152,172,234,162], true)},                 // إطار الوجه
+  {c:"#ff4d6d", l:[...poly([61,0,291,17], true), [61,291]]},                      // الفم
+  {c:"#3fd0ff", l:[...poly([33,159,133,145], true), ...poly([362,386,263,374], true)]}, // العيون
+  {c:"#ffd23f", l:[[70,107],[300,336]]},                                          // الحواجب
+  {c:"#c77dff", l:[[168,4],[4,98],[4,327]]}                                       // الأنف
 ];
 
 async function loadModels(){
@@ -147,14 +150,19 @@ function angle(a,b,c){
   return Math.abs(Math.atan2(v1.x*v2.y-v1.y*v2.x, v1.x*v2.x+v1.y*v2.y)*180/Math.PI);
 }
 
-// ---------- رسم الوجه (خطوط فقط) ----------
+// ---------- رسم الوجه (خطوط مستقيمة فقط) ----------
 function drawFace(lm){
   const pts = lm.map(px);
-  const lw = W*0.007*thick;
+  const lw = W*0.01*thick;
   ctx.lineCap="round"; ctx.lineJoin="round";
+  const path = (color,width)=>{
+    ctx.strokeStyle=color; ctx.lineWidth=width; ctx.beginPath();
+    for(const g of FACE_GROUPS) for(const [a,b] of g.l){ ctx.moveTo(pts[a].x,pts[a].y); ctx.lineTo(pts[b].x,pts[b].y); }
+    ctx.stroke();
+  };
+  if(showCam) path("#000", lw+W*0.006);
   for(const g of FACE_GROUPS){
-    ctx.strokeStyle = g.c; ctx.lineWidth = lw;
-    ctx.beginPath();
+    ctx.strokeStyle = g.c; ctx.lineWidth = lw; ctx.beginPath();
     for(const [a,b] of g.l){ ctx.moveTo(pts[a].x,pts[a].y); ctx.lineTo(pts[b].x,pts[b].y); }
     ctx.stroke();
   }
